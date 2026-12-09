@@ -46,7 +46,7 @@ public class ParcelFileDescriptorInStream implements IInStream, Closeable {
                     throw new SevenZipException("Unsupported seek origin: " + seekOrigin);
             }
             return channel.position();
-        } catch (IOException e) {
+        } catch (IOException | IllegalArgumentException e) {
             throw new SevenZipException(e);
         }
     }

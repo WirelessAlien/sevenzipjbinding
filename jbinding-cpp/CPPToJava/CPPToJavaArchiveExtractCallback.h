@@ -45,6 +45,7 @@ public:
     } else {
       _cryptoGetTextPasswordImpl = NULL;
     }
+    initEnv->DeleteLocalRef(cryptoGetTextPasswordClass);
   }
 
   virtual ~CPPToJavaArchiveExtractCallback() {

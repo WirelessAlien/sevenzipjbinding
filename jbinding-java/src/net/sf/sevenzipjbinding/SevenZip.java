@@ -6,12 +6,14 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.security.AccessController;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.PrivilegedAction;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Properties;
 import java.util.Random;
 
@@ -276,7 +278,7 @@ public class SevenZip {
      */
     public static boolean isAndroid() {
         return "The Android Project".equalsIgnoreCase(System.getProperty("java.vm.vendor"))
-                || System.getProperty("java.vendor", "").toLowerCase().contains("android");
+                || System.getProperty("java.vendor", "").toLowerCase(Locale.ROOT).contains("android");
     }
 
     /**
@@ -294,7 +296,7 @@ public class SevenZip {
 
         InputStream propertiesInputStream;
         if (isAndroid()) {
-            propertiesInputStream = new ByteArrayInputStream("platform.1=Android\n".getBytes());
+            propertiesInputStream = new ByteArrayInputStream("platform.1=Android\n".getBytes(StandardCharsets.ISO_8859_1));
         } else {
             propertiesInputStream = SevenZip.class
                     .getResourceAsStream(SEVENZIPJBINDING_PLATFORMS_PROPRETIES_FILENAME);
@@ -470,11 +472,12 @@ public class SevenZip {
             if (isAndroid()) {
                 try {
                     System.loadLibrary("7-Zip-JBinding");
-                    nativeInitialization();
-                    return;
                 } catch (Throwable t) {
                     throw new SevenZipNativeInitializationException("Failed to load native library on Android", t);
                 }
+                nativeInitialization();
+                usedPlatform = "Android";
+                return;
             }
 
             determineAndSetUsedPlatform(platform);

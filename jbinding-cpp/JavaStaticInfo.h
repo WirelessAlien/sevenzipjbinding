@@ -37,6 +37,7 @@
 #ifndef JAVASTATICINFO_H_
 #define JAVASTATICINFO_H_
 
+#include <atomic>
 #include <map>
 #include <stdarg.h>
 #include "JObjectList.h"
@@ -754,7 +755,7 @@ template<typename T>
 class JInterface {
     static JObjectMap<T*> _jinterfaceMap;
     static PlatformCriticalSection _criticalSection;
-    static jclass _classObject;
+    static std::atomic<jclass> _classObject;
     jclass _jclass;
 protected:
     JInterface() :
@@ -773,9 +774,11 @@ public:
         return _jclass;
     }
     static jclass _getClassObject(JNIEnv * env) {
-        if (_classObject == NULL) {
+        jclass cls = _classObject.load(std::memory_order_acquire);
+        if (cls == NULL) {
             _criticalSection.Enter();
-            if (_classObject == NULL) {
+            cls = _classObject.load(std::memory_order_relaxed);
+            if (cls == NULL) {
                 jclass objectClass = env->FindClass(T::_getName());
 #if defined(ANDROID) || defined(__ANDROID__)
                 if (objectClass == nullptr) {
@@ -783,12 +786,13 @@ public:
                 }
 #endif
                 FATALIF1(!objectClass, "Error finding class '%s'", T::_getName());
-                _classObject = (jclass) env->NewGlobalRef(objectClass);
+                cls = (jclass) env->NewGlobalRef(objectClass);
                 env->DeleteLocalRef(objectClass);
+                _classObject.store(cls, std::memory_order_release);
             }
             _criticalSection.Leave();
         }
-        return _classObject;
+        return cls;
     }
     /*
      * true  - if "object instanceof Class" yields true.
@@ -832,7 +836,7 @@ template<typename T>
 JObjectMap<T*> JInterface<T>::_jinterfaceMap;
 
 template<typename T>
-jclass JInterface<T>::_classObject = NULL;
+std::atomic<jclass> JInterface<T>::_classObject(NULL);
 
 template<typename T>
 PlatformCriticalSection JInterface<T>::_criticalSection;
